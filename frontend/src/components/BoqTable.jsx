@@ -4,7 +4,7 @@ import { updateBoqItem } from '../api';
 
 const PAGE_SIZE = 20;
 
-export default function BoqTable({ filter, globalSearch, boqNoSearch, items = [] }) {
+export default function BoqTable({ filter, globalSearch, boqNoSearch, items = [], onOpenMB }) {
   const queryClient = useQueryClient();
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -94,6 +94,7 @@ export default function BoqTable({ filter, globalSearch, boqNoSearch, items = []
               <th>This Bill Amt (₹)</th>
               <th>Status</th>
               <th>Progress</th>
+              <th>MB</th>
             </tr>
           </thead>
           <tbody>
@@ -138,6 +139,15 @@ export default function BoqTable({ filter, globalSearch, boqNoSearch, items = []
                       </div>
                       <span style={{ fontSize: '11px', color: 'var(--color-text-tertiary)', minWidth: '28px' }}>{p}%</span>
                     </div>
+                  </td>
+                  <td style={{ textAlign: 'center' }}>
+                    <button
+                      onClick={() => onOpenMB && onOpenMB(row)}
+                      title="Open Measurement Book"
+                      style={{ padding: '4px 10px', fontSize: '10px', borderRadius: '5px', border: 'none', background: 'rgba(55,138,221,0.15)', color: '#378ADD', cursor: 'pointer', fontWeight: 600, whiteSpace: 'nowrap' }}
+                    >
+                      📐 MB
+                    </button>
                   </td>
                 </tr>
               );

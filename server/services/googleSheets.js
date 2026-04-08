@@ -54,7 +54,7 @@ async function getAllBoqItems() {
 
     const rows = response.data.values;
     if (!rows || rows.length === 0) {
-      return []; 
+      return [];
     }
 
     // Map rows starting from A11. 
@@ -98,18 +98,18 @@ async function updateBoqItem(id, updates) {
 
     let rowOffset = -1;
     for (let i = 0; i < rows.length; i++) {
-        const rowId = rows[i][1] ? String(rows[i][1]).trim() : `row-${11 + i}`;
-        if (rowId === id) {
-            rowOffset = i;
-            break;
-        }
+      const rowId = rows[i][1] ? String(rows[i][1]).trim() : `row-${11 + i}`;
+      if (rowId === id) {
+        rowOffset = i;
+        break;
+      }
     }
 
     if (rowOffset === -1) throw new Error('Item not found');
 
     const absoluteRowNumber = 11 + rowOffset;
     const existingRow = rows[rowOffset];
-    
+
     // We only process 'This Bill Qty' updates from the frontend
     const rate = parseFloat(existingRow[5]) || 0;
     const thisBillQty = updates.thisBillQty !== undefined ? parseFloat(updates.thisBillQty) : (parseFloat(existingRow[11]) || 0);
@@ -140,11 +140,117 @@ async function updateBoqItem(id, updates) {
 // Note: Create and Delete are disabled for this specific Excel format 
 // since the structure is tightly governed by the imported Excel file.
 async function createBoqItem(data) {
-    throw new Error("Creating new BOQ lines via web UI is disabled. Please add them directly to the Excel Sheet.");
+  throw new Error("Creating new BOQ lines via web UI is disabled. Please add them directly to the Excel Sheet.");
 }
 
 async function deleteBoqItem(id) {
-    throw new Error("Deleting BOQ lines via web UI is disabled. Please remove them directly from the Excel Sheet.");
+  throw new Error("Deleting BOQ lines via web UI is disabled. Please remove them directly from the Excel Sheet.");
+}
+
+// GET all sheet (tab) names in the spreadsheet
+async function getSheetNames() {
+  try {
+    const meta = await sheets.spreadsheets.get({
+      spreadsheetId: SPREADSHEET_ID,
+    });
+    return meta.data.sheets.map(s => ({
+      title: s.properties.title,
+      sheetId: s.properties.sheetId,
+      index: s.properties.index,
+    }));
+  } catch (error) {
+    console.error('❌ Error getting sheet names:', error.message);
+    throw error;
+  }
+}
+
+// GET raw data from a specific sheet tab (by BOQ No / sheet name)
+// Returns all rows as an array of arrays from A1 onwards
+async function getBoqSheetData(boqNo) {
+  try {
+    // Sanitize the sheet name for the range notation (wrap in single quotes)
+    const safeName = String(boqNo).replace(/'/g, "''");
+    const response = await sheets.spreadsheets.values.get({
+      spreadsheetId: SPREADSHEET_ID,
+      range: `'${safeName}'!A1:Z`,
+    });
+    const rows = response.data.values || [];
+    return {
+      sheetName: boqNo,
+      totalRows: rows.length,
+      rows,  // raw 2D array — frontend will interpret column structure
+    };
+  } catch (error) {
+    // Sheet with this name doesn't exist
+    if (error.message && error.message.includes('Unable to parse range')) {
+      return { sheetName: boqNo, totalRows: 0, rows: [], notFound: true };
+    }
+    console.error(`❌ Error reading sheet "${boqNo}":`, error.message);
+    throw error;
+  }
+}
+
+// APPEND a new measurement row to a BOQ-numbered sheet tab
+async function appendToBoqSheet(boqNo, rowData) {
+  try {
+    const safeName = String(boqNo).replace(/'/g, "''");
+    await sheets.spreadsheets.values.append({
+      spreadsheetId: SPREADSHEET_ID,
+      range: `'${safeName}'!A1`,
+      valueInputOption: 'USER_ENTERED',
+      insertDataOption: 'INSERT_ROWS',
+      resource: { values: [rowData] },
+    });
+    return { success: true };
+  } catch (error) {
+    console.error(`❌ Error appending to sheet "${boqNo}":`, error.message);
+    throw error;
+  }
+}
+
+// GET the 'Upto Date' quantity snapshot from the last row of a BOQ sheet tab
+async function getUptoDateSnapshot(boqNo) {
+  try {
+    const safeName = String(boqNo).replace(/'/g, "''");
+    const response = await sheets.spreadsheets.values.get({
+      spreadsheetId: SPREADSHEET_ID,
+      range: `'${safeName}'!A1:Z`,
+    });
+    const rows = response.data.values || [];
+    if (rows.length === 0) {
+      return { notFound: true, thisBillQty: 0, uptoLastBillQty: 0, uptoDateQty: 0, thisBillAmt: 0, uptoLastBillAmt: 0, uptoDateAmt: 0 };
+    }
+
+    // Get the last row which contains the cumulative totals
+    const lastRow = rows[rows.length - 1];
+
+    // Column mapping (0-indexed):
+    // H(7) = Upto Date Qty, I(8) = Upto Date Amt
+    // J(9) = Upto Last Bill Qty (Previous), K(10) = Upto Last Bill Amt
+    // L(11) = This Bill Qty, M(12) = This Bill Amt
+    const thisBillQty = parseFloat(lastRow[11]) || 0;
+    const thisBillAmt = parseFloat(lastRow[12]) || 0;
+    const uptoLastBillQty = parseFloat(lastRow[9]) || 0;
+    const uptoLastBillAmt = parseFloat(lastRow[10]) || 0;
+    const uptoDateQty = parseFloat(lastRow[7]) || 0;
+    const uptoDateAmt = parseFloat(lastRow[8]) || 0;
+
+    return {
+      thisBillQty,
+      uptoLastBillQty,
+      uptoDateQty,
+      thisBillAmt,
+      uptoLastBillAmt,
+      uptoDateAmt,
+      unit: lastRow[3] || '', // Unit column
+    };
+  } catch (error) {
+    if (error.message && error.message.includes('Unable to parse range')) {
+      return { notFound: true, thisBillQty: 0, uptoLastBillQty: 0, uptoDateQty: 0, thisBillAmt: 0, uptoLastBillAmt: 0, uptoDateAmt: 0 };
+    }
+    console.error(`❌ Error reading Upto Date snapshot "${boqNo}":`, error.message);
+    throw error;
+  }
 }
 
 module.exports = {
@@ -152,4 +258,8 @@ module.exports = {
   createBoqItem,
   updateBoqItem,
   deleteBoqItem,
+  getSheetNames,
+  getBoqSheetData,
+  appendToBoqSheet,
+  getUptoDateSnapshot,
 };
