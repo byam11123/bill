@@ -1,0 +1,349 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--font-sans);background:var(--color-background-tertiary);}
+.layout{display:flex;min-height:100vh;width:100%;}
+.sidebar{width:220px;min-width:220px;background:var(--color-background-primary);border-right:0.5px solid var(--color-border-tertiary);display:flex;flex-direction:column;padding:0;}
+.sidebar-header{padding:20px 16px 16px;border-bottom:0.5px solid var(--color-border-tertiary);}
+.sidebar-logo{font-size:15px;font-weight:500;color:var(--color-text-primary);}
+.sidebar-sub{font-size:11px;color:var(--color-text-tertiary);margin-top:2px;}
+.sidebar-nav{padding:12px 8px;flex:1;}
+.nav-section-label{font-size:10px;color:var(--color-text-tertiary);font-weight:500;letter-spacing:.05em;padding:8px 8px 4px;text-transform:uppercase;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:var(--border-radius-md);font-size:13px;color:var(--color-text-secondary);cursor:pointer;margin-bottom:1px;}
+.nav-item:hover{background:var(--color-background-secondary);}
+.nav-item.active{background:var(--color-background-secondary);color:var(--color-text-primary);font-weight:500;}
+.nav-icon{width:16px;height:16px;display:flex;align-items:center;justify-content:center;font-size:14px;}
+.sidebar-footer{padding:12px 16px;border-top:0.5px solid var(--color-border-tertiary);font-size:11px;color:var(--color-text-tertiary);}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.topbar{background:var(--color-background-primary);border-bottom:0.5px solid var(--color-border-tertiary);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;}
+.topbar-title{font-size:15px;font-weight:500;color:var(--color-text-primary);}
+.topbar-meta{font-size:12px;color:var(--color-text-tertiary);}
+.topbar-right{display:flex;align-items:center;gap:12px;}
+.badge{font-size:11px;padding:3px 9px;border-radius:20px;background:var(--color-background-info);color:var(--color-text-info);font-weight:500;}
+.search-box{display:flex;align-items:center;gap:6px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:5px 10px;font-size:12px;color:var(--color-text-secondary);background:var(--color-background-secondary);}
+.content{flex:1;padding:20px 24px;overflow:auto;}
+.metrics-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:20px;}
+.metric-card{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:14px 16px;}
+.metric-label{font-size:11px;color:var(--color-text-tertiary);margin-bottom:6px;font-weight:500;}
+.metric-value{font-size:20px;font-weight:500;color:var(--color-text-primary);}
+.metric-sub{font-size:11px;color:var(--color-text-tertiary);margin-top:4px;}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.section-title{font-size:13px;font-weight:500;color:var(--color-text-primary);}
+.filter-row{display:flex;gap:8px;}
+.filter-btn{font-size:11px;padding:4px 10px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:transparent;color:var(--color-text-secondary);cursor:pointer;}
+.filter-btn.active{background:var(--color-background-primary);border-color:var(--color-border-primary);color:var(--color-text-primary);}
+.table-card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);overflow:hidden;}
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+thead tr{background:var(--color-background-secondary);}
+th{padding:9px 12px;text-align:left;font-size:11px;font-weight:500;color:var(--color-text-secondary);border-bottom:0.5px solid var(--color-border-tertiary);white-space:nowrap;}
+th:last-child,th:nth-child(6),th:nth-child(7),th:nth-child(8){text-align:right;}
+td{padding:8px 12px;border-bottom:0.5px solid var(--color-border-tertiary);color:var(--color-text-primary);vertical-align:top;}
+td.num{text-align:right;font-variant-numeric:tabular-nums;}
+td.desc{max-width:280px;line-height:1.5;}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:var(--color-background-secondary);}
+.sno{color:var(--color-text-tertiary);font-size:11px;}
+.unit-badge{font-size:10px;padding:2px 6px;border-radius:4px;background:var(--color-background-secondary);color:var(--color-text-secondary);white-space:nowrap;}
+.progress-bar{height:4px;background:var(--color-background-secondary);border-radius:2px;margin-top:4px;min-width:60px;}
+.progress-fill{height:100%;border-radius:2px;background:#378ADD;}
+.status-dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:4px;}
+.dot-complete{background:#639922;}
+.dot-partial{background:#EF9F27;}
+.dot-pending{background:var(--color-border-primary);}
+.pagination{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-top:0.5px solid var(--color-border-tertiary);font-size:12px;color:var(--color-text-secondary);}
+.page-btns{display:flex;gap:4px;}
+.page-btn{padding:4px 10px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:transparent;font-size:11px;cursor:pointer;color:var(--color-text-secondary);}
+.page-btn.active{background:var(--color-background-primary);color:var(--color-text-primary);border-color:var(--color-border-primary);}
+</style>
+<div class="layout">
+<div class="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-logo">PWD Admin</div>
+    <div class="sidebar-sub">CG PWD (ADB) Bilaspur</div>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-section-label">Project</div>
+    <div class="nav-item active"><span class="nav-icon">📋</span> BOQ Page</div>
+    <div class="nav-item"><span class="nav-icon">📊</span> Progress</div>
+    <div class="nav-item"><span class="nav-icon">🧾</span> IPC Bills</div>
+    <div class="nav-item"><span class="nav-icon">🗓</span> Schedule</div>
+    <div class="nav-section-label" style="margin-top:8px;">Finance</div>
+    <div class="nav-item"><span class="nav-icon">💰</span> Variation Orders</div>
+    <div class="nav-item"><span class="nav-icon">📈</span> Price Escalation</div>
+    <div class="nav-item"><span class="nav-icon">🔍</span> Audit Trail</div>
+    <div class="nav-section-label" style="margin-top:8px;">Management</div>
+    <div class="nav-item"><span class="nav-icon">👥</span> Team</div>
+    <div class="nav-item"><span class="nav-icon">⚙️</span> Settings</div>
+  </div>
+  <div class="sidebar-footer">PKG-25 · Contract 24/2019-20</div>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <div>
+      <div class="topbar-title">Bill of Quantities</div>
+      <div class="topbar-meta">Jaijaipur–Malkharoda–Gobrabhata Road · MDR 30.115 Kms · IPC 30</div>
+    </div>
+    <div class="topbar-right">
+      <div class="badge">IPC: 30 &nbsp;·&nbsp; May–Jun 2025</div>
+      <div class="search-box">
+        <span>🔍</span>
+        <input id="searchInput" placeholder="Search items..." style="border:none;background:transparent;outline:none;font-size:12px;color:var(--color-text-primary);width:140px;" oninput="filterTable()">
+      </div>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <div class="metric-label">Total BOQ Amount</div>
+        <div class="metric-value">₹83.56 Cr</div>
+        <div class="metric-sub">As per contract</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Upto Date Amount</div>
+        <div class="metric-value">₹82.43 Cr</div>
+        <div class="metric-sub">Cumulative progress</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">This Bill Amount</div>
+        <div class="metric-value">₹2.79 Cr</div>
+        <div class="metric-sub">IPC 30 current bill</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Balance Amount</div>
+        <div class="metric-value">₹1.13 Cr</div>
+        <div class="metric-sub">Remaining work</div>
+      </div>
+    </div>
+
+    <div class="section-header">
+      <div class="section-title">BOQ Line Items (177 items)</div>
+      <div class="filter-row">
+        <button class="filter-btn active" onclick="setFilter('all',this)">All</button>
+        <button class="filter-btn" onclick="setFilter('progress',this)">In Progress</button>
+        <button class="filter-btn" onclick="setFilter('complete',this)">Complete</button>
+        <button class="filter-btn" onclick="setFilter('pending',this)">Pending</button>
+      </div>
+    </div>
+
+    <div class="table-card">
+      <div class="table-wrap">
+        <table id="boqTable">
+          <thead>
+            <tr>
+              <th>S.No</th>
+              <th>Particulars</th>
+              <th>Unit</th>
+              <th>BOQ Qty</th>
+              <th>Rate (₹)</th>
+              <th>BOQ Amt (₹)</th>
+              <th>Upto Date Qty</th>
+              <th>This Bill Qty</th>
+              <th>This Bill Amt (₹)</th>
+              <th>Status</th>
+              <th>Progress</th>
+            </tr>
+          </thead>
+          <tbody id="boqBody"></tbody>
+        </table>
+      </div>
+      <div class="pagination">
+        <span id="paginationInfo"></span>
+        <div class="page-btns" id="pageBtns"></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+const raw=[
+  [1,"Cutting of trees (i) Girth 300–600mm","each",39,100,3900,39,0,0],
+  [2,"Cutting of trees (ii) Girth 600–900mm","each",71,150,10650,71,0,0],
+  [3,"Cutting of trees (iii) Girth 900–1800mm","each",137,275,37675,24,0,0],
+  [4,"Cutting of trees (iv) Girth above 1800mm","each",259,400,103600,35,0,0],
+  [5,"Clearing & grubbing – light jungle","hectare",31.264,30000,937920,26.34,0,0],
+  [6,"Dismantling – Cement Concrete M15/M20","cum",1391.15,100,139115,1391.15,0,0],
+  [7,"Dismantling – PSC/RCC M20 & above","cum",1360.45,150,204067.5,1360.44,0,0],
+  [8,"Dismantling – Brick/tile in cement mortar","cum",2969.36,35,103927.6,2969.25,0,0],
+  [9,"Dismantling – In mud mortar","cum",2700,10,27000,0,0,0],
+  [10,"Dismantling – Stone masonry in cement mortar","cum",540,45,24300,0,0,0],
+  [11,"Dismantling – Stone masonry in mud mortar","cum",540,10,5400,0,0,0],
+  [12,"Removing hume pipes – upto 1000mm dia","meter",357,200,71400,357.5,0,0],
+  [13,"Removing hume pipes – above 1000mm dia","meter",75,300,22500,35,0,0],
+  [14,"Dismantling flexible pavement – Bituminous","cum",6458.06,53,342277,2784,0,0],
+  [15,"Dismantling flexible pavement – Granular","cum",7394.73,250,1848682,7394.45,0,0],
+  [16,"Dismantling KM stone – 5th km stone","each",253.55,50,12677.5,0,0,0],
+  [17,"Dismantling KM stone – Ordinary","each",23.12,40,924.8,0,0,0],
+  [18,"Dismantling – Hectometer stone","each",120.46,30,3613.8,0,0,0],
+  [19,"Dismantling barbed wire fencing","meter",500,20,10000,500,500,10000],
+  [20,"Excavation in soil (mechanical means)","cum",105345.89,65,6847482,105341.88,58527.23,3804270],
+  [21,"Embankment from borrow pits (CBR>5)","cum",104521.65,175,18291288,104518.62,0,0],
+  [22,"Sub-grade from borrow pits (CBR>8)","cum",182052.83,190,34590037,182046.29,25335.95,4813831],
+  [23,"Embankment from roadway cutting","cum",39487.1,60,2369226,38307.27,0,0],
+  [24,"Surface drains in soil","meter",16689.5,5,83447.5,0,0,0],
+  [25,"RCC open drain 1.0x1.0m","meter",3860,4600,17756000,3860,663,3049800],
+  [26,"RCC open drain 0.6x0.6m","meter",20746,2800,58088800,20746,9940,27832000],
+  [27,"V-shaped dry stone road drain","sqm",0,600,0,0,0,0],
+  [28,"RCC drain/chamber – M20 concreting","cum",2844,4000,11376000,2729.47,1290.43,5161726],
+  [29,"HYSD reinforcement in drain/cover","MT",264.608,68500,18125648,249.89,117.58,8053974],
+  [30,"Granular sub-base – Grading V (plant mix)","cum",81257.03,1725,140168376,81257.03,10482.11,18081647],
+  [31,"Wet mix macadam","cum",59055.58,1825,107776433,59055.2,14948.19,27280441],
+  [32,"Construction of shoulders (vibratory roller)","cum",31804.97,255,8110267,31539.72,17247.22,4398041],
+  [33,"Precast interlocking concrete blocks 80mm","sqm",14047,475,6672325,14015,2915,1384625],
+  [34,"Guard stones RCC M20","each",376,400,150400,376,376,150400],
+  [35,"Prime coat – WBM/WMM @0.85 kg/sqm","sqm",214261.57,30,6427847,207917.2,65495.69,1964872],
+  [36,"Tack coat – Bituminous @0.25 kg/sqm","sqm",209699.02,5,1048495,208229.64,106828.11,534140],
+  [37,"Tack coat – Granular primed @0.30 kg/sqm","sqm",214261.57,19,4070969,207392.92,65495.69,1244419],
+  [38,"Tack coat – CC pavement @0.35 kg/sqm","sqm",2362.16,22,51967.52,0,0,0],
+  [39,"DBM – Grading II 26.5mm (4.50%)","cum",12444.21,7800,97064838,12443.57,3929.74,30651973],
+  [40,"Bituminous concrete – Grading II 13.2mm","cum",8432.46,9500,80108370,8430.31,4254.25,40415346],
+  [41,"Close graded premix surfacing Type A","sqm",0,50,0,0,0,0],
+  [42,"Mastic asphalt 25mm wearing course","sqm",0,800,0,0,0,0],
+  [43,"Dry lean cement concrete sub-base","cum",4160.38,2900,12065102,4152.9,1085.96,3149270],
+  [44,"Cement concrete pavement M40","cum",8078.4,6000,48470400,8028.06,2292.06,13752360],
+  [45,"PCC M-25","cum",16.65,5000,83250,16.64,16.64,83200],
+  [46,"Traffic signs – triangle 900mm (Class B)","each",102,5000,510000,102,102,510000],
+  [47,"Traffic signs – rectangular 800x600mm","each",31,5000,155000,31,31,155000],
+  [48,"Traffic signs – octagon 750mm","each",15,5200,78000,15,15,78000],
+  [49,"Traffic signs – triangle 600mm (1.5mm alum)","each",15,3000,45000,15,15,45000],
+  [50,"Traffic signs – circular 600mm","each",15,3200,48000,15,15,48000],
+  [51,"Traffic signs – rectangular 600x500mm","each",40,3250,130000,40,40,130000],
+  [52,"Direction signs upto 0.9sqm (Class B)","sqm",66.72,8000,533760,65.94,65.94,527520],
+  [53,"Direction signs above 0.9sqm (Class B)","sqm",178.2,12000,2138400,174.67,174.67,2095980],
+  [54,"Overhead signs – Truss & vertical support","Tonne",10.6,125000,1325000,6.55,6.55,819370],
+  [55,"Overhead signs – Aluminium plate","sqm",246.68,12000,2960160,80.52,80.52,966240],
+  [56,"Painting on concrete – two coats (new)","sqm",225.07,100,22507,221.51,221.51,22151],
+  [57,"Painting on concrete – one coat (old)","sqm",1617.49,60,97049.4,1617.19,1617.19,97032],
+  [58,"Road marking paint – over 10cm width","sqm",24.66,700,17262,24.56,24.56,17192],
+  [59,"Thermoplastic road marking 2.5mm","sqm",11726.99,675,7915718,11726.43,11726.43,7915340],
+  [60,"Kilometer stone – 5th km (precast)","each",7,1500,10500,7,7,10500],
+  [61,"Kilometer stone – ordinary (precast)","each",23,1000,23000,23,23,23000],
+  [62,"Hectometer stone (precast)","each",120,400,48000,114,114,45600],
+  [63,"Painting figuring – culverts upto 6m","each",69,150,10350,59,59,8850],
+  [64,"Painting figuring – minor bridge 30m","each",4,250,1000,4,4,1000],
+  [65,"Delineator MS hollow rectangular pipe","each",288,2000,576000,288,288,576000],
+  [66,"Hazard marker Type-2 0.30x0.90m","each",20,1500,30000,20,20,30000],
+  [67,"Tree studs – high intensity grade","each",1500,60,90000,1500,1500,90000],
+  [68,"Boundary pillars RCC M15","each",301,450,135450,294,294,132300],
+  [69,"Metal beam crash barrier Type-A","meter",1850,3000,5550000,1850,1850,5550000],
+  [70,"Raised pavement markers (MORT&H)","each",5310,500,2655000,5310,5310,2655000],
+  [71,"RCC pipe duct 300mm – single row","meter",365,400,146000,275,0,0],
+  [72,"RCC pipe NP4 – 900mm dia","meter",1167.5,6000,7005000,1177.5,117.5,705000],
+  [73,"RCC pipe NP4 – 1200mm dia","meter",215,9000,1935000,215,17.5,157500],
+  [74,"PCC M15 for HPC headwall","cum",195.59,3600,704124,195.21,0,0],
+  [75,"PCC M20 for headwall","cum",3206.84,4400,14110096,3203.7,813.58,3579739],
+  [76,"RCC M30 for foundation","cum",981.51,6000,5889060,980.89,529.35,3176070],
+  [77,"HSD reinforcement in foundation","MT",117.771,68000,8008428,92.12,54.41,3700012],
+  [78,"RCC M20 in sub-structure upto 5m","cum",65.352,4500,294084,65.96,14.11,63489],
+  [79,"RCC M30 in sub-structure upto 5m","cum",374.74,6200,2323388,374.74,70.88,439481],
+  [80,"HSD reinforcement in sub-structure","MT",44.97,70000,3147900,44.97,23.21,1624439],
+  [81,"Weep holes 100mm HDPE pipe","meter",3095.9,170,526303,613.74,613.74,104335],
+  [82,"Back filling with granular material","cum",518.45,400,207380,518.42,0,0],
+  [83,"Filter media behind abutments","cum",258.72,1250,323400,258.55,115.38,144225],
+  [84,"RCC M30 – solid slab superstructure","cum",239.4,9000,2154600,239.4,0,0],
+  [85,"PSC/RCC M40 – solid slab superstructure","cum",42.19,7000,295330,42.19,0,0],
+  [86,"HSD reinforcement in superstructure","MT",33.79,68000,2297720,29.74,0.55,37060],
+  [87,"Drainage spouts","each",138.67,2500,346675,98,98,245000],
+  [88,"PCC M15 levelling under approach slab","cum",11.46,3500,40110,11.46,0,0],
+  [89,"RCC M30 approach slab","cum",23.94,10000,239400,23.94,0,0],
+  [90,"Filler joint 20mm premoulded","sqm",18.84,600,11304,17.94,0,0],
+  [91,"Boulder apron on river bed (M15 >=40kg)","cum",1283.64,1600,2053824,1283.4,1283.4,2053440],
+  [92,"Pitching stone on slopes (M15)","cum",2485.2,1600,3976320,2484.51,2484.51,3975219],
+  [93,"Filter material under pitching","cum",1194.05,1230,1468681,1191.08,1191.08,1465033],
+  [94,"Flexible apron – loose boulders","cum",234.56,1800,422208,234.51,234.51,422112],
+  [95,"Excavation for structures – soil upto 3m","cum",11007.76,150,1651164,11007.76,911.68,136751],
+  [96,"PCC M15 in open foundation","cum",2305.17,3800,8759630,1422.18,1261.69,4794417],
+  [97,"PCC M20 in open foundation","cum",2300.88,4300,9893784,2150.09,1367.66,5880926],
+  [98,"RCC M30 in open foundation","cum",981.51,6000,5889060,980.89,529.35,3176070],
+  [99,"HSD reinforcement in foundation","MT",117.77,68000,8008428,92.12,54.41,3700012],
+  [100,"Restoration of rain cuts","cum",5420.7,50,271035,307.5,307.5,15375],
+];
+
+let allData=[...raw];
+let filteredData=[...raw];
+let currentPage=1;
+const PAGE_SIZE=20;
+let currentFilter='all';
+
+function fmt(n){if(n==null||isNaN(n)||n===0)return'–';if(Math.abs(n)>=10000000)return'₹'+(n/10000000).toFixed(2)+' Cr';if(Math.abs(n)>=100000)return'₹'+(n/100000).toFixed(1)+'L';if(Math.abs(n)>=1000)return(n).toLocaleString('en-IN');return n.toFixed?n.toFixed(2):n;}
+function fmtQ(n){if(n==null||isNaN(n)||n===0)return'–';return Number(n).toLocaleString('en-IN',{maximumFractionDigits:3});}
+function getStatus(row){const pct=row[6]/row[3];const thisBill=row[7];if(pct>=0.99)return'complete';if(thisBill>0)return'progress';if(row[6]>0)return'progress';return'pending';}
+function pct(row){return Math.min(100,Math.round((row[6]/row[3])*100))||0;}
+
+function setFilter(f,btn){
+  currentFilter=f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  applyFilters();
+}
+
+function filterTable(){applyFilters();}
+
+function applyFilters(){
+  const q=(document.getElementById('searchInput').value||'').toLowerCase();
+  filteredData=allData.filter(row=>{
+    const matchQ=!q||row[1].toLowerCase().includes(q)||String(row[0]).includes(q);
+    const s=getStatus(row);
+    const matchF=currentFilter==='all'||(currentFilter==='complete'&&s==='complete')||(currentFilter==='progress'&&s==='progress')||(currentFilter==='pending'&&s==='pending');
+    return matchQ&&matchF;
+  });
+  currentPage=1;
+  renderTable();
+}
+
+function renderTable(){
+  const start=(currentPage-1)*PAGE_SIZE;
+  const page=filteredData.slice(start,start+PAGE_SIZE);
+  const tbody=document.getElementById('boqBody');
+  tbody.innerHTML='';
+  page.forEach(row=>{
+    const s=getStatus(row);
+    const p=pct(row);
+    const dotClass=s==='complete'?'dot-complete':s==='progress'?'dot-partial':'dot-pending';
+    const statusLabel=s==='complete'?'Complete':s==='progress'?'In progress':'Pending';
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td class="sno">${row[0]}</td>
+      <td class="desc" style="font-size:12px;color:var(--color-text-primary);">${row[1]}</td>
+      <td><span class="unit-badge">${row[2]}</span></td>
+      <td class="num">${fmtQ(row[3])}</td>
+      <td class="num">${row[4].toLocaleString('en-IN')}</td>
+      <td class="num" style="font-weight:500;">${fmt(row[5])}</td>
+      <td class="num">${fmtQ(row[6])}</td>
+      <td class="num" style="color:${row[7]>0?'var(--color-text-info)':'var(--color-text-tertiary)'};">${fmtQ(row[7])}</td>
+      <td class="num" style="font-weight:500;color:${row[8]>0?'var(--color-text-primary)':'var(--color-text-tertiary)'};">${fmt(row[8])}</td>
+      <td style="white-space:nowrap;"><span class="status-dot ${dotClass}"></span><span style="font-size:11px;color:var(--color-text-secondary);">${statusLabel}</span></td>
+      <td>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <div class="progress-bar" style="flex:1;min-width:50px;"><div class="progress-fill" style="width:${p}%;background:${s==='complete'?'#639922':s==='progress'?'#378ADD':'var(--color-border-primary)'};"></div></div>
+          <span style="font-size:11px;color:var(--color-text-tertiary);min-width:28px;">${p}%</span>
+        </div>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+  renderPagination();
+}
+
+function renderPagination(){
+  const total=filteredData.length;
+  const totalPages=Math.ceil(total/PAGE_SIZE);
+  const start=(currentPage-1)*PAGE_SIZE+1;
+  const end=Math.min(currentPage*PAGE_SIZE,total);
+  document.getElementById('paginationInfo').textContent=`Showing ${start}–${end} of ${total} items`;
+  const btns=document.getElementById('pageBtns');
+  btns.innerHTML='';
+  for(let i=1;i<=totalPages;i++){
+    const b=document.createElement('button');
+    b.className='page-btn'+(i===currentPage?' active':'');
+    b.textContent=i;
+    b.onclick=(()=>{const p=i;return()=>{currentPage=p;renderTable();};})();
+    btns.appendChild(b);
+  }
+}
+
+renderTable();
+</script>
