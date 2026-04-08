@@ -3,7 +3,7 @@ dotenv.config();
 
 const express = require('express');
 const cors = require('cors');
-const { getAllTodos, createTodo, updateTodo, deleteTodo } = require('./services/googleSheets');
+const { getAllBoqItems, createBoqItem, updateBoqItem, deleteBoqItem } = require('./services/googleSheets');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -14,65 +14,63 @@ app.use(express.json());
 
 // Routes
 
-// GET all todos
-app.get('/todos', async (req, res) => {
+// GET all BOQ Items
+app.get('/api/boq', async (req, res) => {
   try {
-    const todos = await getAllTodos();
-    res.json(todos);
+    const items = await getAllBoqItems();
+    res.json(items);
   } catch (error) {
-    console.error('Error fetching todos:', error.message);
+    console.error('Error fetching BOQ items:', error.message);
     res.status(500).json({
-      error: 'Failed to fetch todos',
+      error: 'Failed to fetch BOQ items',
       details: error.message
     });
   }
 });
 
-// POST create new todo
-app.post('/todos', async (req, res) => {
+// POST create new BOQ item
+app.post('/api/boq', async (req, res) => {
   try {
-    const { title, description } = req.body;
-
-    if (!title) {
-      return res.status(400).json({ error: 'Title is required' });
+    const data = req.body;
+    if (!data.particulars) {
+      return res.status(400).json({ error: 'Particulars is required' });
     }
-
-    const todo = await createTodo(title, description);
-    res.status(201).json(todo);
+    const item = await createBoqItem(data);
+    res.status(201).json(item);
   } catch (error) {
-    console.error('Error creating todo:', error);
-    res.status(500).json({ error: 'Failed to create todo' });
+    console.error('Error creating BOQ item:', error);
+    res.status(500).json({ error: 'Failed to create item' });
   }
 });
 
-// PUT update todo
-app.put('/todos/:id', async (req, res) => {
+// PUT update BOQ item (e.g. updating This Bill Qty)
+app.put('/api/boq/:id', async (req, res) => {
   try {
     const { id } = req.params;
     const updates = req.body;
 
-    const todo = await updateTodo(id, updates);
-    res.json(todo);
+    const item = await updateBoqItem(id, updates);
+    res.json(item);
   } catch (error) {
-    console.error('Error updating todo:', error);
-    res.status(500).json({ error: 'Failed to update todo' });
+    console.error('Error updating BOQ item:', error);
+    res.status(500).json({ error: 'Failed to update item' });
   }
 });
 
-// DELETE todo
-app.delete('/todos/:id', async (req, res) => {
+// DELETE BOQ item
+app.delete('/api/boq/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    await deleteTodo(id);
-    res.json({ message: 'Todo deleted successfully' });
+    await deleteBoqItem(id);
+    res.json({ message: 'BOQ item deleted successfully' });
   } catch (error) {
-    console.error('Error deleting todo:', error);
-    res.status(500).json({ error: 'Failed to delete todo' });
+    console.error('Error deleting BOQ item:', error);
+    res.status(500).json({ error: 'Failed to delete item' });
   }
 });
 
 // Start server
 app.listen(PORT, () => {
-  console.log(`🚀 Smart Todo Server running on port ${PORT}`);
+  console.log(`🚀 BOQ Measurement Server running on port ${PORT}`);
   console.log(`📊 Configure your Google Sheet ID in server/.env`);
 });

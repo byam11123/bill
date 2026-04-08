@@ -1,13 +1,10 @@
 const { google } = require('googleapis');
-const { v4: uuidv4 } = require('uuid');
-const { extractTaskData } = require('./gemini');
 const path = require('path');
 const fs = require('fs');
 
 // Validate environment variables
 const requiredEnvVars = [
-  'GOOGLE_SHEET_ID',
-  'GEMINI_API_KEY'
+  'GOOGLE_SHEET_ID'
 ];
 
 const missingVars = requiredEnvVars.filter(varName => !process.env[varName]);
@@ -20,9 +17,7 @@ if (missingVars.length > 0) {
 }
 
 // Google Sheets authentication
-// Try loading from JSON key file first, fall back to env vars
 let credentials;
-
 const keyFilePath = path.join(__dirname, '..', 'service-account-key.json');
 if (fs.existsSync(keyFilePath)) {
   console.log('✅ Loading credentials from service-account-key.json');
@@ -35,9 +30,7 @@ if (fs.existsSync(keyFilePath)) {
     private_key: process.env.GOOGLE_PRIVATE_KEY.replace(/\\n/g, '\n'),
   };
 } else {
-  console.error('❌ No credentials found!');
-  console.error('   Option 1: Place your JSON key file at server/service-account-key.json');
-  console.error('   Option 2: Add GOOGLE_SERVICE_ACCOUNT_EMAIL and GOOGLE_PRIVATE_KEY to .env\n');
+  console.error('❌ No credentials found! Please add service-account-key.json or env vars.');
   process.exit(1);
 }
 
@@ -48,242 +41,115 @@ const auth = new google.auth.GoogleAuth({
 
 const sheets = google.sheets({ version: 'v4', auth });
 const SPREADSHEET_ID = process.env.GOOGLE_SHEET_ID;
-const RANGE = 'Sheet1!A:G'; // Assuming columns A-G for our data
+// The user's sheet is named "BOQ" and data starts at row 11 based on the screenshot
+const RANGE = 'BOQ!A11:P';
 
-// Helper function to initialize sheet with headers if empty
-async function initializeSheet() {
+// GET all BOQ Items
+async function getAllBoqItems() {
   try {
-    const response = await sheets.spreadsheets.values.get({
-      spreadsheetId: SPREADSHEET_ID,
-      range: 'Sheet1!A1:G1',
-    });
-
-    // If first row is empty, add headers
-    if (!response.data.values || response.data.values.length === 0) {
-      await sheets.spreadsheets.values.update({
-        spreadsheetId: SPREADSHEET_ID,
-        range: 'Sheet1!A1:G1',
-        valueInputOption: 'RAW',
-        resource: {
-          values: [['id', 'title', 'description', 'category', 'priority', 'status', 'createdAt']],
-        },
-      });
-    }
-  } catch (error) {
-    console.error('Error initializing sheet:', error.message);
-  }
-}
-
-// GET all todos
-async function getAllTodos() {
-  try {
-    await initializeSheet();
-
     const response = await sheets.spreadsheets.values.get({
       spreadsheetId: SPREADSHEET_ID,
       range: RANGE,
     });
 
     const rows = response.data.values;
-    if (!rows || rows.length <= 1) {
-      return []; // Only headers or empty
+    if (!rows || rows.length === 0) {
+      return []; 
     }
 
-    // Skip header row, filter out blank rows, then map to objects
-    const todos = rows
-      .slice(1)
-      .filter(row => row[0] && row[0].trim() !== '') // Filter out blank rows
-      .map((row) => ({
-        id: row[0] || '',
-        title: row[1] || '',
-        description: row[2] || '',
-        category: row[3] || '',
-        priority: row[4] || 'medium',
-        status: row[5] || 'pending',
-        createdAt: row[6] || new Date().toISOString(),
-      }));
+    // Map rows starting from A11. 
+    // Col A(0)=S.No, B(1)=BOQ No, C(2)=Particulars, D(3)=Unit, E(4)=Qty, F(5)=Rate, G(6)=Amount
+    // Col H(7)=Upto Qty, I(8)=Upto Amt, J(9)=Prev Qty, K(10)=Prev Amt, L(11)=ThisBill Qty, M(12)=ThisBill Amt
+    const items = rows.map((row, index) => {
+      return {
+        _rawRowIndex: 11 + index, // absolute row number in the spreadsheet
+        id: row[1] ? String(row[1]).trim() : `row-${11 + index}`, // Use BOQ No as unique ID
+        serialNo: row[0] || '', // Actual S.No
+        boqNo: row[1] || '', // Actual BOQ No
+        particulars: row[2] || '',
+        unit: row[3] || '',
+        boqQty: parseFloat(row[4]) || 0,
+        rate: parseFloat(row[5]) || 0,
+        boqAmt: parseFloat(row[6]) || 0,
+        upToDateQty: parseFloat(row[7]) || 0,
+        thisBillQty: parseFloat(row[11]) || 0,
+        thisBillAmt: parseFloat(row[12]) || 0,
+      };
+    }).filter(item => item.particulars.trim() !== ''); // Filter out visually empty rows
 
-    return todos;
+    return items;
   } catch (error) {
-    console.error('❌ Error getting todos:', error.message);
-    if (error.code === 401) {
-      console.error('   → Authentication failed. Check your service account credentials.');
-      console.error('   → Make sure your Google Sheet is shared with the service account email.');
-    }
-    if (error.code === 403) {
-      console.error('   → Permission denied. Share the sheet with your service account email (Editor access).');
-    }
-    if (error.code === 404) {
-      console.error('   → Sheet not found. Check your GOOGLE_SHEET_ID in .env');
-    }
+    console.error('❌ Error getting BOQ Items:', error.message);
     throw error;
   }
 }
 
-// CREATE todo
-async function createTodo(title, description = '') {
+// UPDATE BOQ Item
+async function updateBoqItem(id, updates) {
   try {
-    // Use Gemini to extract task data
-    const extractedData = await extractTaskData(title, description);
-
-    const id = uuidv4();
-    const createdAt = new Date().toISOString();
-
-    const newRow = [
-      id,
-      title,
-      description,
-      extractedData.category || 'General',
-      extractedData.priority || 'medium',
-      'pending',
-      createdAt,
-    ];
-
-    await sheets.spreadsheets.values.append({
-      spreadsheetId: SPREADSHEET_ID,
-      range: RANGE,
-      valueInputOption: 'RAW',
-      resource: {
-        values: [newRow],
-      },
-    });
-
-    return {
-      id,
-      title,
-      description,
-      category: extractedData.category || 'General',
-      priority: extractedData.priority || 'medium',
-      status: 'pending',
-      createdAt,
-    };
-  } catch (error) {
-    console.error('Error creating todo:', error);
-    throw error;
-  }
-}
-
-// UPDATE todo
-async function updateTodo(id, updates) {
-  try {
-    // Get all data first
+    // Get all data to find the right row number
     const response = await sheets.spreadsheets.values.get({
       spreadsheetId: SPREADSHEET_ID,
       range: RANGE,
     });
 
     const rows = response.data.values;
-    if (!rows || rows.length <= 1) {
-      throw new Error('Todo not found');
+    if (!rows || rows.length === 0) throw new Error('Item not found');
+
+    let rowOffset = -1;
+    for (let i = 0; i < rows.length; i++) {
+        const rowId = rows[i][1] ? String(rows[i][1]).trim() : `row-${11 + i}`;
+        if (rowId === id) {
+            rowOffset = i;
+            break;
+        }
     }
 
-    // Find the row with matching ID
-    let rowIndex = -1;
-    for (let i = 1; i < rows.length; i++) {
-      if (rows[i][0] === id) {
-        rowIndex = i;
-        break;
-      }
-    }
+    if (rowOffset === -1) throw new Error('Item not found');
 
-    if (rowIndex === -1) {
-      throw new Error('Todo not found');
-    }
+    const absoluteRowNumber = 11 + rowOffset;
+    const existingRow = rows[rowOffset];
+    
+    // We only process 'This Bill Qty' updates from the frontend
+    const rate = parseFloat(existingRow[5]) || 0;
+    const thisBillQty = updates.thisBillQty !== undefined ? parseFloat(updates.thisBillQty) : (parseFloat(existingRow[11]) || 0);
+    const thisBillAmt = thisBillQty * rate;
 
-    // Update the row (Google Sheets uses 1-based indexing)
-    const existingRow = rows[rowIndex];
-    const updatedRow = [
-      id,
-      updates.title || existingRow[1],
-      updates.description !== undefined ? updates.description : existingRow[2],
-      updates.category || existingRow[3],
-      updates.priority || existingRow[4],
-      updates.status || existingRow[5],
-      existingRow[6], // Keep original createdAt
-    ];
-
-    const rowLetter = String.fromCharCode(65 + (rowIndex)); // Convert to letter (A, B, C, etc.)
-
+    // Update exactly Columns L and M (This Bill Qty and This Bill Amount)
     await sheets.spreadsheets.values.update({
       spreadsheetId: SPREADSHEET_ID,
-      range: `Sheet1!A${rowIndex + 1}:G${rowIndex + 1}`,
-      valueInputOption: 'RAW',
+      range: `BOQ!L${absoluteRowNumber}:M${absoluteRowNumber}`,
+      valueInputOption: 'USER_ENTERED',
       resource: {
-        values: [updatedRow],
+        values: [[thisBillQty, thisBillAmt]],
       },
     });
 
+    // We don't really support changing particulars/rates from the web ui right now, just return the updated bill
     return {
       id,
-      title: updatedRow[1],
-      description: updatedRow[2],
-      category: updatedRow[3],
-      priority: updatedRow[4],
-      status: updatedRow[5],
-      createdAt: updatedRow[6],
+      thisBillQty,
+      thisBillAmt
     };
   } catch (error) {
-    console.error('Error updating todo:', error);
+    console.error('Error updating BOQ item:', error);
     throw error;
   }
 }
 
-// DELETE todo
-async function deleteTodo(id) {
-  try {
-    // Get all data first
-    const response = await sheets.spreadsheets.values.get({
-      spreadsheetId: SPREADSHEET_ID,
-      range: RANGE,
-    });
+// Note: Create and Delete are disabled for this specific Excel format 
+// since the structure is tightly governed by the imported Excel file.
+async function createBoqItem(data) {
+    throw new Error("Creating new BOQ lines via web UI is disabled. Please add them directly to the Excel Sheet.");
+}
 
-    const rows = response.data.values;
-    if (!rows || rows.length <= 1) {
-      throw new Error('Todo not found');
-    }
-
-    // Find the row with matching ID
-    let rowIndex = -1;
-    for (let i = 1; i < rows.length; i++) {
-      if (rows[i][0] === id) {
-        rowIndex = i;
-        break;
-      }
-    }
-
-    if (rowIndex === -1) {
-      throw new Error('Todo not found');
-    }
-
-    // Actually delete the row (not just clear it)
-    await sheets.spreadsheets.batchUpdate({
-      spreadsheetId: SPREADSHEET_ID,
-      resource: {
-        requests: [
-          {
-            deleteDimension: {
-              range: {
-                sheetId: 0, // First sheet
-                dimension: 'ROWS',
-                startIndex: rowIndex,
-                endIndex: rowIndex + 1,
-              },
-            },
-          },
-        ],
-      },
-    });
-
-    return { message: 'Todo deleted successfully' };
-  } catch (error) {
-    console.error('Error deleting todo:', error);
-    throw error;
-  }
+async function deleteBoqItem(id) {
+    throw new Error("Deleting BOQ lines via web UI is disabled. Please remove them directly from the Excel Sheet.");
 }
 
 module.exports = {
-  getAllTodos,
-  createTodo,
-  updateTodo,
-  deleteTodo,
+  getAllBoqItems,
+  createBoqItem,
+  updateBoqItem,
+  deleteBoqItem,
 };

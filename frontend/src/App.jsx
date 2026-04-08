@@ -1,55 +1,72 @@
-import { useState } from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import TodoList from './components/TodoList';
-import TodoForm from './components/TodoForm';
-import './index.css';
+import React, { useState } from 'react';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
+import Sidebar from './components/Sidebar';
+import Topbar from './components/Topbar';
+import Metrics from './components/Metrics';
+import BoqTable from './components/BoqTable';
+import { fetchBoqItems } from './api';
 
-// Create a client for React Query
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      staleTime: 1000 * 60 * 5, // 5 minutes
-      refetchOnWindowFocus: false,
-    },
-  },
-});
+const queryClient = new QueryClient();
 
-function App() {
-  const [isFormOpen, setIsFormOpen] = useState(false);
+function BoqDashboard() {
+  const [filter, setFilter] = useState('all');
+  const [globalSearch, setGlobalSearch] = useState('');
+  const [boqNoSearch, setBoqNoSearch] = useState('');
+
+  const { data: items = [], isLoading, isError } = useQuery({
+    queryKey: ['boq'],
+    queryFn: fetchBoqItems
+  });
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <div className="app">
-        <header className="app-header">
-          <div className="header-content">
-            <h1 className="app-title">
-              <span className="icon">✨</span>
-              Smart Todo List
-            </h1>
-            <p className="app-subtitle">AI-powered task management with Google Sheets</p>
+    <div className="layout">
+      <Sidebar />
+      <div className="main">
+        <Topbar globalSearch={globalSearch} setGlobalSearch={setGlobalSearch} />
+        <div className="content">
+          <Metrics items={items} />
+
+          <div className="section-header">
+            <div className="section-title">BOQ Line Items ({items.length} items)</div>
+            <div className="filter-row" style={{ alignItems: 'center' }}>
+              <input 
+                type="text"
+                placeholder="Search BOQ No."
+                value={boqNoSearch}
+                onChange={(e) => setBoqNoSearch(e.target.value)}
+                style={{ 
+                  fontSize: '11px', 
+                  padding: '4px 8px', 
+                  borderRadius: 'var(--border-radius-md)', 
+                  border: '0.5px solid var(--color-border-secondary)', 
+                  outline: 'none',
+                  marginRight: '8px'
+                }}
+              />
+              <button className={`filter-btn ${filter === 'all' ? 'active' : ''}`} onClick={() => setFilter('all')}>All</button>
+              <button className={`filter-btn ${filter === 'progress' ? 'active' : ''}`} onClick={() => setFilter('progress')}>In Progress</button>
+              <button className={`filter-btn ${filter === 'complete' ? 'active' : ''}`} onClick={() => setFilter('complete')}>Complete</button>
+              <button className={`filter-btn ${filter === 'pending' ? 'active' : ''}`} onClick={() => setFilter('pending')}>Pending</button>
+            </div>
           </div>
-          <button 
-            className="add-button" 
-            onClick={() => setIsFormOpen(true)}
-            aria-label="Add new todo"
-          >
-            <span className="add-icon">+</span>
-            Add Todo
-          </button>
-        </header>
 
-        <main className="app-main">
-          <TodoList onAddClick={() => setIsFormOpen(true)} />
-        </main>
-
-        {isFormOpen && (
-          <TodoForm 
-            onClose={() => setIsFormOpen(false)} 
-          />
-        )}
+          {isLoading ? (
+            <div style={{ padding: '40px', textAlign: 'center', color: 'var(--color-text-tertiary)' }}>Loading measurement book data...</div>
+          ) : isError ? (
+            <div style={{ padding: '40px', textAlign: 'center', color: 'red' }}>Error loading data. Is the backend running?</div>
+          ) : (
+            <BoqTable filter={filter} globalSearch={globalSearch} boqNoSearch={boqNoSearch} items={items} />
+          )}
+        </div>
       </div>
-    </QueryClientProvider>
+    </div>
   );
 }
 
-export default App;
+export default function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <BoqDashboard />
+    </QueryClientProvider>
+  );
+}

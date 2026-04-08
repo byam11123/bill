@@ -1,7 +1,7 @@
 {
-  "name": "smart-todo-server",
+  "name": "boq-dashboard-server",
   "version": "1.0.0",
-  "description": "Backend API for Smart Todo List with Google Sheets and Gemini AI",
+  "description": "Backend API for Construction Billing Measurement Book",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
