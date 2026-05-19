@@ -1,0 +1,179 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans, sans-serif); color: var(--color-text-primary); background: transparent; }
+.topbar { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); margin-bottom: 12px; }
+.topbar-left { font-size: 13px; }
+.topbar-left .proj { font-weight: 500; font-size: 14px; }
+.topbar-left .sub { color: var(--color-text-secondary); font-size: 12px; margin-top: 2px; }
+.status-pill { font-size: 11px; font-weight: 500; padding: 4px 12px; border-radius: 20px; background: #FAEEDA; color: #633806; }
+.status-pill.approved { background: #E1F5EE; color: #085041; }
+.metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+.metric { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 12px; }
+.metric .label { font-size: 11px; color: var(--color-text-secondary); margin-bottom: 4px; }
+.metric .value { font-size: 20px; font-weight: 500; }
+.metric .sub { font-size: 11px; color: var(--color-text-secondary); margin-top: 2px; }
+.value-green { color: var(--color-text-success); }
+.value-red { color: var(--color-text-danger); }
+.panels { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.panel { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); overflow: hidden; }
+.panel-header { padding: 10px 14px; font-size: 12px; font-weight: 500; border-bottom: 0.5px solid var(--color-border-tertiary); background: var(--color-background-secondary); display: flex; justify-content: space-between; align-items: center; }
+.auto-badge { font-size: 10px; padding: 2px 7px; border-radius: 10px; background: #E1F5EE; color: #0F6E56; font-weight: 500; }
+table { width: 100%; font-size: 12px; border-collapse: collapse; }
+th { padding: 7px 12px; text-align: left; font-size: 11px; color: var(--color-text-secondary); font-weight: 400; border-bottom: 0.5px solid var(--color-border-tertiary); background: var(--color-background-secondary); }
+td { padding: 7px 12px; border-bottom: 0.5px solid var(--color-border-tertiary); }
+tr:last-child td { border-bottom: none; }
+.td-num { text-align: right; font-family: var(--font-mono, monospace); font-size: 11px; }
+.td-pill { font-size: 10px; padding: 2px 6px; border-radius: 3px; }
+.pill-ok { background: #E1F5EE; color: #085041; }
+.pill-prov { background: #FAEEDA; color: #633806; }
+.cheque-row { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); margin-bottom: 12px; }
+.cheque-label { font-size: 13px; color: var(--color-text-secondary); }
+.cheque-amount { font-size: 24px; font-weight: 500; color: var(--color-text-success); }
+.cheque-words { font-size: 11px; color: var(--color-text-secondary); margin-top: 2px; }
+.approval-chain { display: flex; align-items: center; gap: 0; background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); overflow: hidden; }
+.step { flex: 1; padding: 10px 8px; text-align: center; border-right: 0.5px solid var(--color-border-tertiary); font-size: 11px; }
+.step:last-child { border-right: none; }
+.step .role { font-weight: 500; font-size: 12px; margin-bottom: 3px; }
+.step .who { color: var(--color-text-secondary); font-size: 10px; margin-bottom: 3px; }
+.step-done { background: #E1F5EE; }
+.step-active { background: #FAEEDA; }
+.step-wait { background: var(--color-background-secondary); }
+.step .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-bottom: 3px; }
+.dot-green { background: #1D9E75; }
+.dot-amber { background: #EF9F27; }
+.dot-gray { background: var(--color-border-secondary); }
+</style>
+
+<h2 class="sr-only">IPC billing screen mockup showing project details, metrics, BOQ items, escalation, deductions, cheque amount, and approval workflow</h2>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="proj">Jaijaipur-Malkharoda-Gobrabhata Road — PKG-25</div>
+    <div class="sub">Agreement No. 24/2019-20 &nbsp;·&nbsp; IPC No. 30 &nbsp;·&nbsp; Period: 23 May – 30 Jun 2025</div>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <span class="status-pill">In review</span>
+    <button onclick="sendPrompt('What documents do I need to attach to IPC-30 before approval?')" style="font-size:12px;padding:6px 14px">Attachments ↗</button>
+  </div>
+</div>
+
+<div class="metrics">
+  <div class="metric">
+    <div class="label">Contract value</div>
+    <div class="value">₹84.82 Cr</div>
+    <div class="sub">Agreement rate: item rate</div>
+  </div>
+  <div class="metric">
+    <div class="label">Certified upto date</div>
+    <div class="value">₹91.80 Cr</div>
+    <div class="sub">incl. escalation + variation</div>
+  </div>
+  <div class="metric">
+    <div class="label">This IPC payable</div>
+    <div class="value value-green">₹3.07 Cr</div>
+    <div class="sub">after all deductions</div>
+  </div>
+  <div class="metric">
+    <div class="label">Work completion</div>
+    <div class="value">90.6%</div>
+    <div class="sub">768 of 848 lakh certified</div>
+  </div>
+</div>
+
+<div class="panels">
+  <div class="panel">
+    <div class="panel-header">
+      Bill summary — this IPC
+      <span class="auto-badge">Auto-computed</span>
+    </div>
+    <table>
+      <tr><th>Description</th><th style="text-align:right">Upto date</th><th style="text-align:right">This bill</th></tr>
+      <tr><td>Work executed (BOQ)</td><td class="td-num">7,68,32,492</td><td class="td-num">1,70,83,485</td></tr>
+      <tr><td>Price adjustment (Clause 11C)</td><td class="td-num">1,25,56,715</td><td class="td-num">46,87,140</td></tr>
+      <tr><td>Variation items</td><td class="td-num">1,05,25,472</td><td class="td-num">1,05,25,472</td></tr>
+      <tr><td>GST diff (Clause 13.7)</td><td class="td-num">1,36,20,789</td><td class="td-num">—</td></tr>
+      <tr style="font-weight:500"><td>Sub total</td><td class="td-num">9,18,03,591</td><td class="td-num">3,22,96,097</td></tr>
+      <tr><td style="color:var(--color-text-secondary)">Mobilization advance</td><td class="td-num" style="color:var(--color-text-secondary)">4,24,00,000</td><td class="td-num">—</td></tr>
+      <tr><td style="color:var(--color-text-secondary)">Recovery against advance</td><td class="td-num" style="color:var(--color-text-danger)">(8,48,00,000)</td><td class="td-num">—</td></tr>
+    </table>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      Statutory deductions
+      <span class="auto-badge">Auto-computed</span>
+    </div>
+    <table>
+      <tr><th>Type</th><th style="text-align:right">Rate</th><th style="text-align:right">This bill (₹)</th></tr>
+      <tr><td>Retention money</td><td class="td-num">5%</td><td class="td-num">—</td></tr>
+      <tr><td>Royalty</td><td class="td-num">actual</td><td class="td-num">—</td></tr>
+      <tr><td>Income tax</td><td class="td-num">2%</td><td class="td-num">6,45,922</td></tr>
+      <tr><td>Karmkar tax</td><td class="td-num">1%</td><td class="td-num">3,22,961</td></tr>
+      <tr><td>SGST</td><td class="td-num">1%</td><td class="td-num">3,22,961</td></tr>
+      <tr><td>CGST</td><td class="td-num">1%</td><td class="td-num">3,22,961</td></tr>
+      <tr><td>Bill form cost</td><td class="td-num">fixed</td><td class="td-num">20</td></tr>
+      <tr style="font-weight:500"><td>Total deductions</td><td></td><td class="td-num">16,14,825</td></tr>
+    </table>
+  </div>
+</div>
+
+<div class="panel" style="margin-bottom:12px">
+  <div class="panel-header">
+    Escalation — Clause 11C monthly breakdown
+    <span class="auto-badge">Formula engine</span>
+  </div>
+  <table>
+    <tr><th>Month</th><th style="text-align:right">R value (₹)</th><th style="text-align:right">Labour (Vl)</th><th style="text-align:right">Cement (Vc)</th><th style="text-align:right">Steel (Vs)</th><th style="text-align:right">Bitumen (Vb)</th><th style="text-align:right">Total</th><th>Status</th></tr>
+    <tr><td>Apr 2022</td><td class="td-num">6,38,672</td><td class="td-num">7,201</td><td class="td-num">109</td><td class="td-num">3,341</td><td class="td-num">11,968</td><td class="td-num">50,560</td><td><span class="td-pill pill-ok">Final</span></td></tr>
+    <tr><td>May 2022</td><td class="td-num">9,38,764</td><td class="td-num">9,608</td><td class="td-num">-223</td><td class="td-num">5,521</td><td class="td-num">4,326</td><td class="td-num">61,684</td><td><span class="td-pill pill-ok">Final</span></td></tr>
+    <tr><td>Mar 2024</td><td class="td-num">5,41,96,463</td><td class="td-num">20,35,593</td><td class="td-num">1,94,892</td><td class="td-num">3,64,244</td><td class="td-num">6,47,982</td><td class="td-num">72,94,094</td><td><span class="td-pill pill-prov">Provisional</span></td></tr>
+    <tr><td>Apr 2024</td><td class="td-num">93,51,153</td><td class="td-num">3,52,004</td><td class="td-num">33,702</td><td class="td-num">62,987</td><td class="td-num">79,764</td><td class="td-num">12,29,041</td><td><span class="td-pill pill-prov">Provisional</span></td></tr>
+    <tr style="font-weight:500;background:var(--color-background-secondary)"><td>Grand total</td><td class="td-num">32,49,06,578</td><td class="td-num">90,67,967</td><td class="td-num">10,94,326</td><td class="td-num">26,60,846</td><td class="td-num">58,70,815</td><td class="td-num">4,15,98,732</td><td></td></tr>
+  </table>
+</div>
+
+<div class="cheque-row">
+  <div>
+    <div class="cheque-label">Net cheque amount — IPC No. 30</div>
+    <div class="cheque-words">Rupees Three Crore Six Lakhs Eighty One Thousand Two Hundred Seventy Two only</div>
+  </div>
+  <div style="text-align:right">
+    <div class="cheque-amount">₹ 3,06,81,272</div>
+    <button onclick="sendPrompt('Generate the IPC-30 PDF certificate for Jaijaipur Malkharoda Road')" style="font-size:11px;margin-top:6px;padding:5px 12px">Generate PDF ↗</button>
+  </div>
+</div>
+
+<div style="font-size:11px;color:var(--color-text-secondary);margin-bottom:6px;font-weight:500">Approval workflow</div>
+<div class="approval-chain">
+  <div class="step step-done">
+    <div><span class="dot dot-green"></span></div>
+    <div class="role">Sub Engineer</div>
+    <div class="who">P.W.D Sub Div, Sitapur</div>
+    <div style="font-size:10px;color:#085041">Approved 02 Jul 2025</div>
+  </div>
+  <div class="step step-done">
+    <div><span class="dot dot-green"></span></div>
+    <div class="role">SDO</div>
+    <div class="who">P.W.D Sub Div, Sitapur</div>
+    <div style="font-size:10px;color:#085041">Approved 04 Jul 2025</div>
+  </div>
+  <div class="step step-active">
+    <div><span class="dot dot-amber"></span></div>
+    <div class="role">Div. Accounts</div>
+    <div class="who">P.W.D. (B&R) Ambikapur</div>
+    <div style="font-size:10px;color:#854F0B">Pending review</div>
+  </div>
+  <div class="step step-wait">
+    <div><span class="dot dot-gray"></span></div>
+    <div class="role">Exec. Engineer</div>
+    <div class="who">P.W.D Division</div>
+    <div style="font-size:10px;color:var(--color-text-secondary)">Awaiting</div>
+  </div>
+  <div class="step step-wait">
+    <div><span class="dot dot-gray"></span></div>
+    <div class="role">Project Director</div>
+    <div class="who">ADB PIU, Bilaspur</div>
+    <div style="font-size:10px;color:var(--color-text-secondary)">Awaiting</div>
+  </div>
+</div>

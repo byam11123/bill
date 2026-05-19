@@ -12,15 +12,29 @@ const PORT = process.env.PORT || 3001;
 app.use(cors());
 app.use(express.json());
 
-// ─── BOQ (GOOGLE SHEETS) ROUTES ──────────────────────────────────────────────
+// ─── BOQ MASTER ROUTES ───────────────────────────────────────────────────────
 
-app.get('/api/boq', async (req, res) => {
+// GET BOQ items instantly from local SQLite Database
+app.get('/api/boq', (req, res) => {
   try {
-    const items = await getAllBoqItems();
+    const items = db.getLocalBoqItems();
     res.json(items);
   } catch (error) {
-    console.error('Error fetching BOQ items:', error.message);
+    console.error('Error fetching local BOQ items:', error.message);
     res.status(500).json({ error: 'Failed to fetch BOQ items', details: error.message });
+  }
+});
+
+// INITIALIZE / SYNC from Google Sheets to Local Database
+app.post('/api/boq/init', async (req, res) => {
+  try {
+    console.log('Fetching BOQ Master list from Google Sheets...');
+    const items = await getAllBoqItems();
+    const result = db.importBoqItems(items);
+    res.json({ message: 'BOQ items synced successfully', ...result });
+  } catch (error) {
+    console.error('Error syncing BOQ items:', error.message);
+    res.status(500).json({ error: 'Failed to sync BOQ items', details: error.message });
   }
 });
 
@@ -39,10 +53,16 @@ app.post('/api/boq', async (req, res) => {
 app.put('/api/boq/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    const item = await updateBoqItem(id, req.body);
-    res.json(item);
+    
+    // WRITE-BEHIND: Return immediately so UI feels fast
+    res.json({ id, message: 'Update queued for background sync' });
+    
+    // Process in background
+    updateBoqItem(id, req.body).catch(err => {
+      console.error(`[Background Sync Error] Failed to update BOQ item ${id}:`, err.message);
+    });
   } catch (error) {
-    console.error('Error updating BOQ item:', error);
+    console.error('Error queuing BOQ item update:', error);
     res.status(500).json({ error: 'Failed to update item' });
   }
 });
@@ -88,10 +108,16 @@ app.post('/api/sheets/:boqNo/append', async (req, res) => {
     const { boqNo } = req.params;
     const { rowData } = req.body;
     if (!Array.isArray(rowData)) return res.status(400).json({ error: 'rowData must be an array' });
-    const result = await appendToBoqSheet(boqNo, rowData);
-    res.json(result);
+    
+    // WRITE-BEHIND: Return immediately
+    res.json({ success: true, message: 'Added to background sync queue' });
+    
+    // Process in background
+    appendToBoqSheet(boqNo, rowData).catch(err => {
+      console.error(`[Background Sync Error] appending to sheet ${boqNo}:`, err.message);
+    });
   } catch (error) {
-    console.error(`Error appending to sheet ${req.params.boqNo}:`, error.message);
+    console.error(`Error queuing background append for ${req.params.boqNo}:`, error.message);
     res.status(500).json({ error: error.message });
   }
 });

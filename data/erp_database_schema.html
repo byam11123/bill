@@ -1,0 +1,186 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans, sans-serif); background: transparent; padding: 1rem 0; }
+.schema-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.table-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); overflow: hidden; }
+.table-header { padding: 10px 14px; font-size: 13px; font-weight: 500; border-bottom: 0.5px solid var(--color-border-tertiary); }
+.th-purple { background: #EEEDFE; color: #3C3489; }
+.th-teal   { background: #E1F5EE; color: #085041; }
+.th-coral  { background: #FAECE7; color: #712B13; }
+.th-amber  { background: #FAEEDA; color: #633806; }
+.th-blue   { background: #E6F1FB; color: #0C447C; }
+.th-pink   { background: #FBEAF0; color: #72243E; }
+.field-row { display: flex; align-items: baseline; gap: 8px; padding: 5px 14px; border-bottom: 0.5px solid var(--color-border-tertiary); font-size: 12px; }
+.field-row:last-child { border-bottom: none; }
+.field-name { font-weight: 500; color: var(--color-text-primary); font-family: var(--font-mono, monospace); font-size: 11px; flex: 1; }
+.field-type { font-size: 11px; color: var(--color-text-secondary); }
+.pk  { font-size: 10px; padding: 1px 5px; border-radius: 3px; background: #E6F1FB; color: #185FA5; font-weight: 500; }
+.fk  { font-size: 10px; padding: 1px 5px; border-radius: 3px; background: #E1F5EE; color: #0F6E56; font-weight: 500; }
+.idx { font-size: 10px; padding: 1px 5px; border-radius: 3px; background: #FAEEDA; color: #854F0B; font-weight: 500; }
+.section-label { font-size: 11px; font-weight: 500; color: var(--color-text-secondary); margin: 1rem 0 0.5rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.rel-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--color-text-secondary); padding: 4px 0; border-bottom: 0.5px solid var(--color-border-tertiary); }
+.rel-row:last-child { border-bottom: none; }
+.rel-from { font-family: var(--font-mono); font-size: 11px; color: var(--color-text-primary); font-weight: 500; }
+.rel-to   { font-family: var(--font-mono); font-size: 11px; color: var(--color-text-info); }
+.rel-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 10px 14px; }
+</style>
+
+<h2 class="sr-only">ERP database schema for infrastructure billing with table definitions and relationships</h2>
+
+<div class="section-label">Core tables</div>
+<div class="schema-grid">
+
+  <div class="table-card">
+    <div class="table-header th-purple">projects</div>
+    <div class="field-row"><span class="field-name">project_id</span><span class="pk">PK</span><span class="field-type">uuid</span></div>
+    <div class="field-row"><span class="field-name">name</span><span class="field-type">text</span></div>
+    <div class="field-row"><span class="field-name">client</span><span class="field-type">text</span></div>
+    <div class="field-row"><span class="field-name">agreement_no</span><span class="field-type">varchar</span></div>
+    <div class="field-row"><span class="field-name">pac_amount</span><span class="field-type">decimal(15,2)</span></div>
+    <div class="field-row"><span class="field-name">contract_amount</span><span class="field-type">decimal(15,2)</span></div>
+    <div class="field-row"><span class="field-name">contract_rate_pct</span><span class="field-type">decimal(6,3)</span></div>
+    <div class="field-row"><span class="field-name">start_date</span><span class="field-type">date</span></div>
+    <div class="field-row"><span class="field-name">completion_date</span><span class="field-type">date</span></div>
+    <div class="field-row"><span class="field-name">funding_type</span><span class="field-type">enum(state,ADB,...)</span></div>
+    <div class="field-row"><span class="field-name">status</span><span class="field-type">enum(active,closed)</span></div>
+  </div>
+
+  <div class="table-card">
+    <div class="table-header th-purple">boq_items</div>
+    <div class="field-row"><span class="field-name">boq_id</span><span class="pk">PK</span><span class="field-type">uuid</span></div>
+    <div class="field-row"><span class="field-name">project_id</span><span class="fk">FK</span><span class="field-type">uuid</span></div>
+    <div class="field-row"><span class="field-name">bill_no</span><span class="field-type">int</span></div>
+    <div class="field-row"><span class="field-name">item_code</span><span class="field-type">varchar</span></div>
+    <div class="field-row"><span class="field-name">description</span><span class="field-type">text</span></div>
+    <div class="field-row"><span class="field-name">unit</span><span class="field-type">varchar(20)</span></div>
+    <div class="field-row"><span class="field-name">boq_quantity</span><span class="field-type">decimal(12,3)</span></div>
+    <div class="field-row"><span class="field-name">sor_rate</span><span class="field-type">decimal(12,4)</span></div>
+    <div class="field-row"><span class="field-name">contract_rate</span><span class="field-type">decimal(12,4)</span></div>
+    <div class="field-row"><span class="field-name">boq_amount</span><span class="field-type">decimal(15,2)</span></div>
+  </div>
+
+  <div class="table-card">
+    <div class="table-header th-teal">measurement_books</div>
+    <div class="field-row"><span class="field-name">mb_id</span><span class="pk">PK</span><span class="field-type">uuid</span></div>
+    <div class="field-row"><span class="field-name">project_id</span><span class="fk">FK</span><span class="field-type">uuid</span></div>
+    <div class="field-row"><span class="field-name">boq_id</span><span class="fk">FK</span><span class="field-type">uuid</span></div>
+    <div class="field-row"><span class="field-name">mb_number</span><span class="field-type">varchar</span></div>
+    <div class="field-row"><span class="field-name">page_from</span><span class="field-type">int</span></div>
+    <div class="field-row"><span class="field-name">page_to</span><span class="field-type">int</span></div>
+    <div class="field-row"><span class="field-name">measurement_date</span><span class="field-type">date</span></div>
+    <div class="field-row"><span class="field-name">location</span><span class="field-type">text</span></div>
+    <div class="field-row"><span class="field-name">quantity</span><span class="field-type">decimal(12,3)</span></div>
+    <div class="field-row"><span class="field-name">verified_by_are</span><span class="field-type">boolean</span></div>
+    <div class="field-row"><span class="field-name">verified_by_re</span><span class="field-type">boolean</span></div>
+  </div>
+
+  <div class="table-card">
+    <div class="table-header th-coral">ipc_bills</div>
+    <div class="field-row"><span class="field-name">ipc_id</span><span class="pk">PK</span><span class="field-type">uuid</span></div>
+    <div class="field-row"><span class="field-name">project_id</span><span class="fk">FK</span><span class="field-type">uuid</span></div>
+    <div class="field-row"><span class="field-name">ipc_number</span><span class="idx">IDX</span><span class="field-type">int</span></div>
+    <div class="field-row"><span class="field-name">period_from</span><span class="field-type">date</span></div>
+    <div class="field-row"><span class="field-name">period_to</span><span class="field-type">date</span></div>
+    <div class="field-row"><span class="field-name">gross_upto_date</span><span class="field-type">decimal(15,2)</span></div>
+    <div class="field-row"><span class="field-name">gross_prev_bill</span><span class="field-type">decimal(15,2)</span></div>
+    <div class="field-row"><span class="field-name">this_bill_work</span><span class="field-type">decimal(15,2)</span></div>
+    <div class="field-row"><span class="field-name">escalation_amount</span><span class="field-type">decimal(15,2)</span></div>
+    <div class="field-row"><span class="field-name">total_deductions</span><span class="field-type">decimal(15,2)</span></div>
+    <div class="field-row"><span class="field-name">cheque_amount</span><span class="field-type">decimal(15,2)</span></div>
+    <div class="field-row"><span class="field-name">status</span><span class="field-type">enum(draft,submitted,approved,paid)</span></div>
+  </div>
+
+  <div class="table-card">
+    <div class="table-header th-coral">ipc_line_items</div>
+    <div class="field-row"><span class="field-name">line_id</span><span class="pk">PK</span><span class="field-type">uuid</span></div>
+    <div class="field-row"><span class="field-name">ipc_id</span><span class="fk">FK</span><span class="field-type">uuid</span></div>
+    <div class="field-row"><span class="field-name">boq_id</span><span class="fk">FK</span><span class="field-type">uuid</span></div>
+    <div class="field-row"><span class="field-name">qty_upto_date</span><span class="field-type">decimal(12,3)</span></div>
+    <div class="field-row"><span class="field-name">qty_prev_bill</span><span class="field-type">decimal(12,3)</span></div>
+    <div class="field-row"><span class="field-name">qty_this_bill</span><span class="field-type">decimal(12,3)</span></div>
+    <div class="field-row"><span class="field-name">amount_this_bill</span><span class="field-type">decimal(15,2)</span></div>
+    <div class="field-row"><span class="field-name">rate_type</span><span class="field-type">enum(contract,provisional)</span></div>
+  </div>
+
+  <div class="table-card">
+    <div class="table-header th-pink">escalation_entries</div>
+    <div class="field-row"><span class="field-name">esc_id</span><span class="pk">PK</span><span class="field-type">uuid</span></div>
+    <div class="field-row"><span class="field-name">ipc_id</span><span class="fk">FK</span><span class="field-type">uuid</span></div>
+    <div class="field-row"><span class="field-name">month_date</span><span class="field-type">date</span></div>
+    <div class="field-row"><span class="field-name">R_value</span><span class="field-type">decimal(15,2)</span></div>
+    <div class="field-row"><span class="field-name">labour_index_base</span><span class="field-type">decimal(8,2)</span></div>
+    <div class="field-row"><span class="field-name">labour_index_curr</span><span class="field-type">decimal(8,2)</span></div>
+    <div class="field-row"><span class="field-name">cement_index_base</span><span class="field-type">decimal(8,2)</span></div>
+    <div class="field-row"><span class="field-name">cement_index_curr</span><span class="field-type">decimal(8,2)</span></div>
+    <div class="field-row"><span class="field-name">steel_index_base</span><span class="field-type">decimal(8,2)</span></div>
+    <div class="field-row"><span class="field-name">steel_index_curr</span><span class="field-type">decimal(8,2)</span></div>
+    <div class="field-row"><span class="field-name">bitumen_base</span><span class="field-type">decimal(10,2)</span></div>
+    <div class="field-row"><span class="field-name">bitumen_curr</span><span class="field-type">decimal(10,2)</span></div>
+    <div class="field-row"><span class="field-name">pol_index_base</span><span class="field-type">decimal(8,2)</span></div>
+    <div class="field-row"><span class="field-name">pol_index_curr</span><span class="field-type">decimal(8,2)</span></div>
+    <div class="field-row"><span class="field-name">materials_base</span><span class="field-type">decimal(8,2)</span></div>
+    <div class="field-row"><span class="field-name">materials_curr</span><span class="field-type">decimal(8,2)</span></div>
+    <div class="field-row"><span class="field-name">vl_amount</span><span class="field-type">decimal(15,2) COMPUTED</span></div>
+    <div class="field-row"><span class="field-name">vc_amount</span><span class="field-type">decimal(15,2) COMPUTED</span></div>
+    <div class="field-row"><span class="field-name">total_escalation</span><span class="field-type">decimal(15,2) COMPUTED</span></div>
+  </div>
+
+</div>
+
+<div class="section-label" style="margin-top:1.5rem">Supporting tables</div>
+<div class="schema-grid">
+
+  <div class="table-card">
+    <div class="table-header th-amber">deductions</div>
+    <div class="field-row"><span class="field-name">ded_id</span><span class="pk">PK</span><span class="field-type">uuid</span></div>
+    <div class="field-row"><span class="field-name">ipc_id</span><span class="fk">FK</span><span class="field-type">uuid</span></div>
+    <div class="field-row"><span class="field-name">retention_money</span><span class="field-type">decimal(15,2)</span></div>
+    <div class="field-row"><span class="field-name">royalty</span><span class="field-type">decimal(15,2)</span></div>
+    <div class="field-row"><span class="field-name">income_tax_2pct</span><span class="field-type">decimal(15,2)</span></div>
+    <div class="field-row"><span class="field-name">karmkar_tax_1pct</span><span class="field-type">decimal(15,2)</span></div>
+    <div class="field-row"><span class="field-name">sgst</span><span class="field-type">decimal(15,2)</span></div>
+    <div class="field-row"><span class="field-name">cgst</span><span class="field-type">decimal(15,2)</span></div>
+    <div class="field-row"><span class="field-name">withheld_dmc</span><span class="field-type">decimal(15,2)</span></div>
+    <div class="field-row"><span class="field-name">withheld_bi_test</span><span class="field-type">decimal(15,2)</span></div>
+    <div class="field-row"><span class="field-name">advance_recovery</span><span class="field-type">decimal(15,2)</span></div>
+  </div>
+
+  <div class="table-card">
+    <div class="table-header th-amber">approval_log</div>
+    <div class="field-row"><span class="field-name">log_id</span><span class="pk">PK</span><span class="field-type">uuid</span></div>
+    <div class="field-row"><span class="field-name">ipc_id</span><span class="fk">FK</span><span class="field-type">uuid</span></div>
+    <div class="field-row"><span class="field-name">approver_role</span><span class="field-type">enum(SE,SDO,DAO,EE,PD)</span></div>
+    <div class="field-row"><span class="field-name">approver_name</span><span class="field-type">text</span></div>
+    <div class="field-row"><span class="field-name">action</span><span class="field-type">enum(approved,returned,withheld)</span></div>
+    <div class="field-row"><span class="field-name">remarks</span><span class="field-type">text</span></div>
+    <div class="field-row"><span class="field-name">timestamp</span><span class="field-type">timestamptz</span></div>
+    <div class="field-row"><span class="field-name">digital_signature</span><span class="field-type">text</span></div>
+  </div>
+
+  <div class="table-card">
+    <div class="table-header th-blue">materials_consumed</div>
+    <div class="field-row"><span class="field-name">mat_id</span><span class="pk">PK</span><span class="field-type">uuid</span></div>
+    <div class="field-row"><span class="field-name">ipc_id</span><span class="fk">FK</span><span class="field-type">uuid</span></div>
+    <div class="field-row"><span class="field-name">boq_id</span><span class="fk">FK</span><span class="field-type">uuid</span></div>
+    <div class="field-row"><span class="field-name">material_type</span><span class="field-type">enum(cement,steel,bitumen,sand,...)</span></div>
+    <div class="field-row"><span class="field-name">unit</span><span class="field-type">varchar(20)</span></div>
+    <div class="field-row"><span class="field-name">qty_upto_date</span><span class="field-type">decimal(12,3)</span></div>
+    <div class="field-row"><span class="field-name">rate</span><span class="field-type">decimal(10,2)</span></div>
+    <div class="field-row"><span class="field-name">amount</span><span class="field-type">decimal(15,2)</span></div>
+    <div class="field-row"><span class="field-name">advance_secured</span><span class="field-type">decimal(15,2)</span></div>
+    <div class="field-row"><span class="field-name">advance_recovered</span><span class="field-type">decimal(15,2)</span></div>
+  </div>
+
+</div>
+
+<div class="section-label" style="margin-top:1.5rem">Key relationships</div>
+<div class="rel-card">
+  <div class="rel-row"><span class="rel-from">projects</span><span style="color:var(--color-text-tertiary)">1 → many</span><span class="rel-to">boq_items</span><span style="color:var(--color-text-secondary);font-size:11px">One project has many BOQ line items</span></div>
+  <div class="rel-row"><span class="rel-from">projects</span><span style="color:var(--color-text-tertiary)">1 → many</span><span class="rel-to">ipc_bills</span><span style="color:var(--color-text-secondary);font-size:11px">One project generates many IPCs over its life</span></div>
+  <div class="rel-row"><span class="rel-from">ipc_bills</span><span style="color:var(--color-text-tertiary)">1 → many</span><span class="rel-to">ipc_line_items</span><span style="color:var(--color-text-secondary);font-size:11px">Each IPC has one line item per BOQ item billed</span></div>
+  <div class="rel-row"><span class="rel-from">ipc_bills</span><span style="color:var(--color-text-tertiary)">1 → many</span><span class="rel-to">escalation_entries</span><span style="color:var(--color-text-secondary);font-size:11px">One entry per month of work within an IPC</span></div>
+  <div class="rel-row"><span class="rel-from">ipc_bills</span><span style="color:var(--color-text-tertiary)">1 → 1</span><span class="rel-to">deductions</span><span style="color:var(--color-text-secondary);font-size:11px">Each IPC has exactly one deduction record</span></div>
+  <div class="rel-row"><span class="rel-from">ipc_bills</span><span style="color:var(--color-text-tertiary)">1 → many</span><span class="rel-to">approval_log</span><span style="color:var(--color-text-secondary);font-size:11px">Full approval chain recorded per IPC</span></div>
+  <div class="rel-row"><span class="rel-from">boq_items</span><span style="color:var(--color-text-tertiary)">1 → many</span><span class="rel-to">measurement_books</span><span style="color:var(--color-text-secondary);font-size:11px">Each BOQ item measured in multiple MB entries</span></div>
+</div>

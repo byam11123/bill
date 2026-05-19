@@ -75,6 +75,23 @@ db.exec(`
 
   CREATE INDEX IF NOT EXISTS idx_log_boq_no   ON activity_log(boq_no);
   CREATE INDEX IF NOT EXISTS idx_log_entry_id ON activity_log(entry_id);
+
+  -- BOQ Master Info imported from Google Sheets
+  CREATE TABLE IF NOT EXISTS boq_items (
+    id TEXT PRIMARY KEY,
+    serial_no TEXT,
+    boq_no TEXT NOT NULL,
+    particulars TEXT,
+    unit TEXT,
+    boq_qty REAL DEFAULT 0,
+    rate REAL DEFAULT 0,
+    boq_amt REAL DEFAULT 0,
+    up_to_date_qty REAL DEFAULT 0,
+    this_bill_qty REAL DEFAULT 0,
+    this_bill_amt REAL DEFAULT 0,
+    updated_at TEXT DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_boq_items_boq_no ON boq_items(boq_no);
 `);
 
 // ─── IPC PERIOD DEFINITIONS ───────────────────────────────────────────────────
@@ -386,6 +403,56 @@ function getActivityLog(boqNo, limit = 50) {
   return db.prepare('SELECT * FROM activity_log ORDER BY id DESC LIMIT ?').all(limit);
 }
 
+// ─── BOQ MASTER FUNCTIONS ─────────────────────────────────────────────────────
+
+function importBoqItems(items) {
+  const insert = db.prepare(`
+    INSERT INTO boq_items (
+      id, serial_no, boq_no, particulars, unit,
+      boq_qty, rate, boq_amt, up_to_date_qty, this_bill_qty, this_bill_amt, updated_at
+    ) VALUES (
+      @id, @serialNo, @boqNo, @particulars, @unit,
+      @boqQty, @rate, @boqAmt, @upToDateQty, @thisBillQty, @thisBillAmt, datetime('now')
+    )
+    ON CONFLICT(id) DO UPDATE SET
+      serial_no = excluded.serial_no,
+      boq_no = excluded.boq_no,
+      particulars = excluded.particulars,
+      unit = excluded.unit,
+      boq_qty = excluded.boq_qty,
+      rate = excluded.rate,
+      boq_amt = excluded.boq_amt,
+      up_to_date_qty = excluded.up_to_date_qty,
+      this_bill_qty = excluded.this_bill_qty,
+      this_bill_amt = excluded.this_bill_amt,
+      updated_at = datetime('now')
+  `);
+
+  const importMany = db.transaction((itemArray) => {
+    for (const item of itemArray) insert.run(item);
+  });
+  importMany(items);
+  return { success: true, count: items.length };
+}
+
+function getLocalBoqItems() {
+  const rows = db.prepare('SELECT * FROM boq_items ORDER BY rowid ASC').all();
+  // Map back to camelCase to match what the frontend expects
+  return rows.map(r => ({
+    id: r.id,
+    serialNo: r.serial_no,
+    boqNo: r.boq_no,
+    particulars: r.particulars,
+    unit: r.unit,
+    boqQty: r.boq_qty,
+    rate: r.rate,
+    boqAmt: r.boq_amt,
+    upToDateQty: r.up_to_date_qty,
+    thisBillQty: r.this_bill_qty,
+    thisBillAmt: r.this_bill_amt,
+  }));
+}
+
 // ─── CATEGORY FUNCTIONS ───────────────────────────────────────────────────────
 
 function getBoqCategory(boqNo) {
@@ -423,4 +490,6 @@ module.exports = {
   getBoqCategory,
   setBoqCategory,
   getAllBoqCategories,
+  importBoqItems,
+  getLocalBoqItems,
 };

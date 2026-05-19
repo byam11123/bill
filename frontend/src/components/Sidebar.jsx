@@ -1,27 +1,33 @@
 import React from 'react';
+import { NavLink } from 'react-router-dom';
+import { Home, FileText, Settings, Users, BookOpen } from 'lucide-react';
 
 export default function Sidebar() {
   return (
     <div className="sidebar">
-      <div className="sidebar-header">
-        <div className="sidebar-logo">PWD Admin</div>
-        <div className="sidebar-sub">CG PWD (ADB) Bilaspur</div>
+      <div className="sidebar-logo">
+        <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'linear-gradient(to bottom right, #3b82f6, #10b981)' }} />
+        <span>ERP Billing</span>
       </div>
-      <div className="sidebar-nav">
-        <div className="nav-section-label">Project</div>
-        <div className="nav-item active"><span className="nav-icon">📋</span> BOQ Page</div>
-        <div className="nav-item"><span className="nav-icon">📊</span> Progress</div>
-        <div className="nav-item"><span className="nav-icon">🧾</span> IPC Bills</div>
-        <div className="nav-item"><span className="nav-icon">🗓</span> Schedule</div>
-        <div className="nav-section-label" style={{ marginTop: '8px' }}>Finance</div>
-        <div className="nav-item"><span className="nav-icon">💰</span> Variation Orders</div>
-        <div className="nav-item"><span className="nav-icon">📈</span> Price Escalation</div>
-        <div className="nav-item"><span className="nav-icon">🔍</span> Audit Trail</div>
-        <div className="nav-section-label" style={{ marginTop: '8px' }}>Management</div>
-        <div className="nav-item"><span className="nav-icon">👥</span> Team</div>
-        <div className="nav-item"><span className="nav-icon">⚙️</span> Settings</div>
-      </div>
-      <div className="sidebar-footer">PKG-25 · Contract 24/2019-20</div>
+      
+      <nav style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        <NavLink to="/" end className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+          <Home size={20} /> Dashboard
+        </NavLink>
+        <NavLink to="/projects" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+          <BookOpen size={20} /> Projects Vault
+        </NavLink>
+        <NavLink to="/reports" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+          <FileText size={20} /> Analytics & Reports
+        </NavLink>
+        <NavLink to="/users" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+          <Users size={20} /> Team Management
+        </NavLink>
+        <div style={{ marginTop: 'auto' }} />
+        <NavLink to="/settings" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+          <Settings size={20} /> System Settings
+        </NavLink>
+      </nav>
     </div>
   );
 }
